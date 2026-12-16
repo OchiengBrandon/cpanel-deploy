@@ -58,6 +58,6 @@ release folder instead (with `PHP_BIN` and `APP_ROOT` set).
 | `app_url` | The site's address, with `https://` |
 | `php_bin` | Optional full path of the PHP to use, for example `/opt/cpanel/ea-php84/root/usr/bin/php` |
 | `legacy_path` | Optional. Folder of an app uploaded the old way, to adopt on the first deploy |
-| `db` | New installs: `{"name", "user", "password", "host", "port"}` |
+| `db` | New installs: `{"name", "user", "password", "host", "port"}`. Leave out, with no `legacy_path`, for a server that already has `shared/.env` (docs/ADOPTING.md) |
 | `env` | New installs: extra `.env` values, `{"MAIL_HOST": "..."}` |
 | `install` | New installs: first-install answers, `{"ADMIN_EMAIL": "..."}`, used as `{ADMIN_EMAIL}` in `hooks.install` |

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015,SC2016,SC2088 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally
 # cpanel-deploy: puts a release live with one symlink switch, after a database backup.
 #
 #   activate.sh <release.tar.gz>      extract, verify (<tarball>.sha256), activate
@@ -162,7 +163,7 @@ backup() { # backup <label>: shared/backups/<app>-<utc>-<label>.sql.gz; prints i
     set +e
     mysqldump --defaults-extra-file="$cnf" --single-transaction --quick --routines --triggers \
       --no-tablespaces --default-character-set=utf8mb4 "$(env_value DB_DATABASE)" 2>"$out.err" | gzip -6 > "$out.part"
-    rc=$(( ${PIPESTATUS[0]} + ${PIPESTATUS[1]} ))
+    rc=$(( PIPESTATUS[0] + PIPESTATUS[1] ))
     set -e
     rm -f "$cnf"
     if [[ $rc -eq 0 ]] && "$PHP" "$HERE/db.php" check - "$out.part"; then
@@ -356,11 +357,11 @@ link_one() { # link_one <path>
     moved="$path.old-$(date +%s)"
     mv "$path" "$moved"
     MOVED+=("$path|$moved|dir")
-    log "moved the old ${path#$HOME/} aside to $(basename "$moved")"
+    log "moved the old ${path#"$HOME"/} aside to $(basename "$moved")"
   fi
   mkdir -p "$(dirname "$path")"
   ln -s "$CURRENT/public" "$path"
-  log "${path#$HOME/} -> current/public"
+  log "${path#"$HOME"/} -> current/public"
 }
 
 restore_docroot() { # put back what link_docroot moved (a first switch that failed)
@@ -369,7 +370,7 @@ restore_docroot() { # put back what link_docroot moved (a first switch that fail
     IFS='|' read -r path what kind <<< "$entry"
     rm -f "$path"
     if [[ "$kind" == link ]]; then ln -s "$what" "$path"; else mv "$what" "$path"; fi
-    log "put back ${path#$HOME/}"
+    log "put back ${path#"$HOME"/}"
   done
   MOVED=()
 }

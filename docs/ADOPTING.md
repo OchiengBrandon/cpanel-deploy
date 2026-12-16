@@ -53,3 +53,23 @@ If you ever need the old version back after a successful adoption:
    to `public`.
 3. In cPanel > Cron Jobs: remove the `#` and the "cpanel-deploy turned off" text from the old
    line.
+
+## An install that already uses releases/ and shared/
+
+Some projects were deployed with an earlier script that already had this layout:
+`<remote_root>/{releases,shared/.env,shared/storage,current,bin,incoming}`. cpanel-deploy takes it
+over as it is.
+
+1. The client file has the same `remote_root` and `docroot`, and **no** `db` and no
+   `legacy_path`. `-Setup` then sends no new `.env`: the server's `shared/.env` is used, with its
+   `APP_KEY`.
+2. `-Setup` replaces `bin/cron.sh` with the runner. If the old cron line already ran
+   `<remote_root>/bin/cron.sh`, it stays as it is.
+3. `-Check` reports `--- existing install` and how many old releases there are. It warns about a
+   cron line that runs `schedule:run` in `<remote_root>/current`: the runner starts the scheduler
+   itself, so that line would run every task twice. The first successful deploy comments it out.
+4. The first deploy is a normal update: backup, migrations, switch, health check. The old releases
+   stay for `-Rollback` until `keep_releases` prunes them.
+
+If `shared/.env` is missing, `-Check` and the deploy stop with "no settings yet": give `db` (a new
+install) or `legacy_path` (an in-place install) instead.

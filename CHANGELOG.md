@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-12-16
+
+- Takes over an install that already uses `releases/`, `shared/` and `current` (an earlier deploy
+  script): a client file with no `db` and no `legacy_path` uses the server's `shared/.env` as it is.
+  `-Check` reports it. See docs/ADOPTING.md.
+- A cron line that runs `schedule:run` in `current/` beside the runner is reported by `-Check` and
+  commented out by the next successful deploy: the runner starts the scheduler itself.
+- The server scripts pass ShellCheck, which the self-tests run when it is installed. Fixes checks
+  that read the crontab or `mv --help` through `grep -q` under `pipefail`, which could report
+  "not found" at random.
+
 ## 1.0.2 — 2026-12-16
 
 - A first deploy onto an old install that fails now also removes its copies of the old

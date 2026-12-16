@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015,SC2016,SC2088 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally
 # Puts cpanel-deploy into a project, or updates it there:  ./install.sh /path/to/project
 # Tool files are replaced; the project's own files (project.json, env.example, clients/) are kept.
 set -euo pipefail

@@ -46,7 +46,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ToolVersion = '1.0.2'
+$ToolVersion = '1.1.0'
 $DeployDir = $PSScriptRoot
 $Project = (Resolve-Path (Join-Path $DeployDir '..')).Path
 Set-Location $Project
@@ -245,6 +245,13 @@ function Do-Setup {
         else {
             $db = Val $c 'db'
             $dbName = Val $db 'name'; $dbUser = Val $db 'user'; $dbPass = "$(Val $db 'password')"
+            if (-not $dbName -and -not $dbUser) {
+                # An install that already runs from releases/ and shared/ (an earlier deploy script):
+                # its shared/.env is used as it is. -Check and the deploy refuse if there is none.
+                Note "No db and no legacy_path: the server must already have ~/$script:Root/shared/.env (an install"
+                Note "that already uses releases/, shared/ and current). It is used as it is; -Check confirms it."
+                return Finish-Setup $c $files
+            }
             if (-not $dbName -or -not $dbUser) { throw "Set db.name and db.user in $($c._file) (cPanel > MySQL Databases), or legacy_path for an existing install" }
             if (-not $dbPass) { $dbPass = Plain (Read-Host "Database password for $dbUser" -AsSecureString) }
             $example = Join-Path $Project (Val $P 'env_example' 'deploy/env.example')
@@ -279,7 +286,11 @@ function Do-Setup {
         }
     }
     finally { $files | ForEach-Object { Remove-Item $_ -ErrorAction SilentlyContinue } }
+    Finish-Setup $c @()
+}
 
+function Finish-Setup($c, $files) {
+    $files | ForEach-Object { Remove-Item $_ -ErrorAction SilentlyContinue }
     Good @"
 
 Setup files uploaded. Now, once, in cPanel:

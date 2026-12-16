@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015,SC2016,SC2088 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally
 # cpanel-deploy runner: the only cron job a host without SSH needs (cPanel > Cron Jobs, every minute):
 #     /bin/bash /home/<user>/<remote_root>/bin/cron.sh >/dev/null 2>&1
 #
@@ -44,6 +45,7 @@ project_min_php() { # from the live release's project file, when there is one
 
 find_php() { # the configured PHP, else the newest CLI PHP that meets the minimum
   local c out
+  # shellcheck disable=SC2012 # fixed system paths, no odd names
   for c in ${PHP_BIN:+$PHP_BIN} $(ls -d /opt/cpanel/ea-php*/root/usr/bin/php /opt/alt/php8*/usr/bin/php /usr/local/php8*/bin/php 2>/dev/null | sort -rV) $(command -v php 2>/dev/null) /usr/local/bin/php /usr/bin/php; do
     [[ -x "$c" ]] || continue
     # php-cgi (often plain "php" on cPanel) answers -r with its help text: only a printed marker counts.
@@ -128,6 +130,24 @@ disable_legacy_cron() {
   fi
 }
 
+# bin/cron.sh runs the scheduler, so a cron line that runs it from current/ would run every task
+# twice (an earlier deploy script's line, for example).
+disable_second_scheduler() {
+  command -v crontab >/dev/null || return 0
+  local before after
+  before="$(crontab -l 2>/dev/null)" || return 0
+  after="$(awk -v p="$ROOT/current" '
+    /^[[:space:]]*#/ { print; next }
+    index($0, p) > 0 && index($0, "schedule:run") > 0 && index($0, "bin/cron.sh") == 0 { print "# cpanel-deploy turned off (bin/cron.sh runs the scheduler): " $0; next }
+    { print }' <<< "$before")"
+  [[ "$before" == "$after" ]] && return 0
+  if printf '%s\n' "$after" | crontab -; then
+    log "turned off a second scheduler cron line (kept, commented, in cPanel > Cron Jobs)"
+  else
+    log "could not edit the cron jobs: in cPanel > Cron Jobs, delete the line that runs schedule:run in $ROOT/current"
+  fi
+}
+
 # ------------------------------------------------------------------ jobs
 deploy() {
   local tarball="$IN/release.tar.gz" rc adopting=""
@@ -168,6 +188,7 @@ deploy() {
     rm -f "$tarball" "$tarball.sha256" "$IN/release.failed.tar.gz" "$IN/install.env"
     [[ -f "$BIN/cron.sh.next" ]] && mv -f "$BIN/cron.sh.next" "$BIN/cron.sh"
     [[ -n "$adopting" ]] && { disable_legacy_cron; rm -f "$ROOT/shared/.adopt-copied"; }
+    disable_second_scheduler
     set_status "OK $(cat "$ROOT/current/REVISION" 2>/dev/null || echo release)"
     drop_lock
   else

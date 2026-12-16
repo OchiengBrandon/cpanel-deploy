@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015,SC2016,SC2088 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally
 # cpanel-deploy self-tests. Needs bash and PHP 8.1+. With MYSQL_TEST_DSN set (a database that
 # may be emptied), also runs backup/restore round trips. With pwsh on PATH, also parses deploy.ps1.
 #
@@ -17,6 +18,9 @@ T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 echo "syntax"
 for f in "$HERE"/server/*.sh; do check "bash -n $(basename "$f")" bash -n "$f"; done
 for f in "$HERE"/server/*.php "$HERE"/bin/cpanel-deploy; do check "php -l $(basename "$f")" "$PHP" -l "$f"; done
+if command -v shellcheck >/dev/null; then
+  check "shellcheck finds nothing" shellcheck "$HERE"/server/*.sh "$HERE"/install.sh "$HERE"/tests/run.sh
+fi
 check "no Windows line endings in server/" bash -c "! grep -l \$'\r' '$HERE'/server/*"
 if command -v pwsh >/dev/null; then
   for f in client/deploy.ps1 install.ps1; do

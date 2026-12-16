@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2015,SC2016,SC2088 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally
 # cpanel-deploy server checks. Run by cron.sh before every deploy (MODE=deploy) and on request
 # (deploy.ps1 -Check, MODE=check). One line per check; exits 1 when a [FAIL] is found.
 #
@@ -39,6 +40,7 @@ if [[ "$ver" == PHP-* ]]; then
     bad "PHP ${ver#PHP-} at $PHP: $APP_NAME needs $PHP_MIN or newer (cPanel > MultiPHP Manager, and \"php_bin\" in the client file)"
   fi
 else
+  # shellcheck disable=SC2012 # fixed system paths, no odd names
   bad "no PHP command-line program found (php-cgi does not count). Installed: $(ls -d /opt/cpanel/ea-php*/root/usr/bin/php /opt/alt/php8*/usr/bin/php 2>/dev/null | tr '\n' ' ')"
 fi
 
@@ -47,6 +49,7 @@ if [[ $fail -eq 0 ]]; then
   if [[ -z "$missing" ]]; then ok "PHP extensions: ${PHP_EXTENSIONS[*]}"
   else
     bad "PHP extensions missing in $PHP: $missing (cPanel > Select PHP Version > Extensions, or ask the host)"
+    # shellcheck disable=SC2012 # fixed system paths, no odd names
     for other in $(ls -d /opt/cpanel/ea-php*/root/usr/bin/php /opt/alt/php8*/usr/bin/php /usr/local/php8*/bin/php 2>/dev/null | sort -rV); do
       [[ "$other" == "$PHP" ]] && continue
       "$other" -r "foreach (array_slice(\$argv, 1) as \$e) { if (! extension_loaded(\$e)) exit(1); } exit(version_compare(PHP_VERSION, '$PHP_MIN', '>=') ? 0 : 1);" -- "${PHP_EXTENSIONS[@]}" 2>/dev/null \
@@ -64,7 +67,7 @@ fi
 for tool in tar gzip sha256sum find readlink mv ln cp du awk sed; do
   command -v "$tool" >/dev/null 2>&1 || bad "command '$tool' is not available"
 done
-mv --help 2>&1 | grep -q -- '-T' || warn "'mv -T' is not supported: the release switch may not be atomic"
+grep -q -- '-T' <<< "$(mv --help 2>&1)" || warn "'mv -T' is not supported: the release switch may not be atomic"
 command -v curl >/dev/null 2>&1 && ok "curl (health check and OPcache reset)" || warn "curl missing: no health check after a deploy"
 command -v mysqldump >/dev/null 2>&1 && ok "mysqldump (backups)" || warn "mysqldump missing: backups use the slower PHP dumper"
 command -v crontab >/dev/null 2>&1 || warn "crontab command missing: old cron lines must be removed by hand"
@@ -72,7 +75,7 @@ echo "  bash ${BASH_VERSION}"
 
 # --- folders and permissions -------------------------------------------------------------------
 if mkdir -p "$ROOT/incoming" 2>/dev/null && touch "$ROOT/incoming/.write-test" 2>/dev/null; then
-  rm -f "$ROOT/incoming/.write-test"; ok "can write to ${ROOT#$HOME/}"
+  rm -f "$ROOT/incoming/.write-test"; ok "can write to ${ROOT#"$HOME"/}"
 else bad "cannot write to $ROOT"; fi
 if [[ -d "$ROOT/shared" ]]; then
   for d in "${SHARED_DIRS[@]}"; do
@@ -124,7 +127,7 @@ if [[ -n "$LEGACY" && ! -f "$ROOT/shared/.env" ]]; then
     done
     free_kb="$(df -Pk "$HOME" | awk 'NR==2 {print $4}')"
     [[ -n "$free_kb" ]] && (( free_kb < need * 2 + 512000 )) && warn "low disk space for the copy: $(( free_kb / 1024 )) MB free"
-    if command -v crontab >/dev/null && crontab -l 2>/dev/null | grep -v '^[[:space:]]*#' | grep -qF "$legacy"; then
+    if command -v crontab >/dev/null && grep -v '^[[:space:]]*#' <<< "$(crontab -l 2>/dev/null)" | grep -F "$legacy" >/dev/null; then
       warn "cron lines run the old install; they are turned off (commented) after a successful deploy:"
       crontab -l 2>/dev/null | grep -v '^[[:space:]]*#' | grep -F "$legacy" | sed 's/^/          /'
     fi
@@ -133,6 +136,17 @@ if [[ -n "$LEGACY" && ! -f "$ROOT/shared/.env" ]]; then
       warn "~/$DOC is not the old install's public folder: check docroot (cPanel > Domains shows it)"
     fi
   fi
+fi
+
+# --- an install that already uses releases/ and shared/ (an earlier deploy script) -------------
+if [[ -f "$ROOT/shared/.env" && -L "$ROOT/current" && ! -f "$ROOT/current/deploy/project.json" ]]; then
+  echo "--- existing install in ~/${ROOT#"$HOME"/}"
+  ok "its shared/.env and shared folders are used as they are; its $(find "$ROOT/releases" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l) releases stay for rollback until pruned"
+fi
+# The runner starts the scheduler itself: another cron line running it would run every task twice.
+if command -v crontab >/dev/null && grep -v '^[[:space:]]*#' <<< "$(crontab -l 2>/dev/null)" | grep -F "$ROOT/current" | grep 'schedule:run' >/dev/null; then
+  warn "a cron line runs the scheduler from ~/${ROOT#"$HOME"/}/current: it is turned off (commented) after a successful deploy, since bin/cron.sh runs it:"
+  crontab -l 2>/dev/null | grep -v '^[[:space:]]*#' | grep -F "$ROOT/current" | grep 'schedule:run' | sed 's/^/          /'
 fi
 
 # --- settings and database ---------------------------------------------------------------------

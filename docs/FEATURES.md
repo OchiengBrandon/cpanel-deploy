@@ -40,6 +40,8 @@
 
 - Adopts an app that was uploaded in place: copies its `.env`, `storage` and upload folders,
   keeps the old folder untouched for fallback.
+- Takes over an install that an earlier script already deployed into `releases/` and
+  `shared/`, as it is, and turns off a second scheduler cron line.
 - Copies files uploaded to the old install while the deploy was running.
 - Comments out the old install's cron lines once the new version is live.
 - Removes old web panels (`ops.php`, `setup.php`) from every release.
