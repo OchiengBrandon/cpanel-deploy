@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2015,SC2016,SC2088,SC2046,SC2086 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally; the memory flag is one word or none
+# shellcheck disable=SC2015,SC2016,SC2088 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally
 # cpanel-deploy runner: the only cron job a host without SSH needs (cPanel > Cron Jobs, every minute):
 #     /bin/bash /home/<user>/<remote_root>/bin/cron.sh >/dev/null 2>&1
 #
@@ -34,6 +34,22 @@ LEGACY=""
 [[ -f "$BIN/deploy.conf" ]] && . "$BIN/deploy.conf"
 
 log() { printf '[%s] %s\n' "$(date -u '+%F %T')" "$*" >> "$LOG"; }
+
+# php_memory_limit from bin/project.json (the last release's, or -Setup's), for every PHP this run
+# starts and every PHP those start: an extra settings folder after the server's own, through the
+# environment, because child processes (the scheduler's jobs, an app's own artisan calls) do not
+# inherit -d options. Hosts often give the command line 128M, less than a large app needs.
+use_memory_limit() {
+  local m
+  m="$(grep -oE '"php_memory_limit"[[:space:]]*:[[:space:]]*"[^"]*"' "$BIN/project.json" 2>/dev/null | sed -E 's/.*:[[:space:]]*"(.*)"/\1/')"
+  if [[ "$m" =~ ^(-1|[1-9][0-9]*[KMG]?)$ ]]; then
+    mkdir -p "$BIN/php.d" && printf 'memory_limit = %s\n' "$m" > "$BIN/php.d/zz-cpanel-deploy.ini" || return 0
+    case ":${PHP_INI_SCAN_DIR:-}:" in *":$BIN/php.d:"*) ;; *) export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR:-}:$BIN/php.d" ;; esac
+  else
+    rm -f "$BIN/php.d/zz-cpanel-deploy.ini"
+  fi
+}
+use_memory_limit
 set_status() { printf '%s %s\n' "$1" "$(date -u '+%F %T') UTC" > "$STATUS"; log "STATUS $1"; }
 
 PHP_MIN_WANTED="8.3.0"
@@ -77,15 +93,6 @@ take_scripts() { # take_scripts <tarball>
   [[ -f "$tmp/deploy/server/cron.sh" ]] && tr -d '\r' < "$tmp/deploy/server/cron.sh" > "$BIN/cron.sh.next"
   cp -f "$tmp/deploy/project.json" "$BIN/project.json" 2>/dev/null
   rm -rf "$tmp"
-}
-
-# -dmemory_limit=<php_memory_limit> from the live release's project.json, or nothing. Hosts often give
-# the PHP command line 128M, less than a large app needs just to start.
-mem_flag() {
-  local m
-  m="$(grep -oE '"php_memory_limit"[[:space:]]*:[[:space:]]*"[^"]*"' "$ROOT/current/deploy/project.json" 2>/dev/null | sed -E 's/.*:[[:space:]]*"(.*)"/\1/')"
-  [[ "$m" =~ ^(-1|[1-9][0-9]*[KMG]?)$ ]] && echo "-dmemory_limit=$m"
-  return 0
 }
 
 load_project() { # project values for this runner (adoption, allowed commands)
@@ -275,6 +282,7 @@ deploy() {
   fail() { log "$1"; mv -f "$tarball" "$IN/release.failed.tar.gz"; rm -f "$tarball.sha256"; set_status FAILED; drop_lock; }
 
   take_scripts "$tarball" || { fail "the release has no deploy/server folder"; return 1; }
+  use_memory_limit # the new release's
   PHP_MIN_WANTED="$(grep -oE '"php_min"[[:space:]]*:[[:space:]]*"[0-9.]+"' "$BIN/project.json" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | tail -n1)"
   PHP_MIN_WANTED="${PHP_MIN_WANTED:-8.3.0}"
   PHP="$(find_php)" || { fail "no PHP CLI $PHP_MIN_WANTED or newer found; set php_bin in the client file and run -Setup"; return 1; }
@@ -396,14 +404,14 @@ restore_request() {
     elif ! safety="$(backup_now before-restore)"; then echo "FAILED: could not back up the database as it is now; nothing was changed"
     else
       echo "backup of the database as it was: $(basename "$safety")"
-      (cd "$ROOT/current" && "$PHP" $(mem_flag) artisan down --retry=30 --no-ansi >/dev/null 2>&1)
+      (cd "$ROOT/current" && "$PHP" artisan down --retry=30 --no-ansi >/dev/null 2>&1)
       if restore_file "$file"; then
-        (cd "$ROOT/current" && "$PHP" $(mem_flag) artisan migrate:status --no-ansi | tail -n 3; "$PHP" $(mem_flag) artisan optimize:clear --no-ansi >/dev/null; "$PHP" $(mem_flag) artisan optimize --no-ansi >/dev/null)
+        (cd "$ROOT/current" && "$PHP" artisan migrate:status --no-ansi | tail -n 3; "$PHP" artisan optimize:clear --no-ansi >/dev/null; "$PHP" artisan optimize --no-ansi >/dev/null)
         echo "OK restored $name"
       else
         echo "FAILED: the restore stopped part way. Restore $(basename "$safety") to go back."
       fi
-      (cd "$ROOT/current" && "$PHP" $(mem_flag) artisan up --no-ansi >/dev/null 2>&1) || rm -f "$ROOT/shared/storage/framework/down"
+      (cd "$ROOT/current" && "$PHP" artisan up --no-ansi >/dev/null 2>&1) || rm -f "$ROOT/shared/storage/framework/down"
     fi
   } > "$IN/restore.log" 2>&1
   log "restore: $(tail -n 1 "$IN/restore.log")"
@@ -431,8 +439,8 @@ maintenance_request() {
   local want; want="$(head -n1 "$IN/maintenance.request" | tr -d '\r\n ')"
   rm -f "$IN/maintenance.request"
   if need_live; then
-    if [[ "$want" == on ]]; then (cd "$ROOT/current" && "$PHP" $(mem_flag) artisan down --retry=60 --no-ansi >/dev/null 2>&1) && set_status "OK maintenance on"
-    else (cd "$ROOT/current" && "$PHP" $(mem_flag) artisan up --no-ansi >/dev/null 2>&1 || rm -f "$ROOT/shared/storage/framework/down"); set_status "OK maintenance off"; fi
+    if [[ "$want" == on ]]; then (cd "$ROOT/current" && "$PHP" artisan down --retry=60 --no-ansi >/dev/null 2>&1) && set_status "OK maintenance on"
+    else (cd "$ROOT/current" && "$PHP" artisan up --no-ansi >/dev/null 2>&1 || rm -f "$ROOT/shared/storage/framework/down"); set_status "OK maintenance off"; fi
   else log "maintenance: $WHY"; fi
   drop_lock
 }
@@ -455,7 +463,7 @@ artisan_request() {
       elif [[ "$line" =~ [\;\&\|\`\$\<\>] ]]; then echo "FAILED: only plain arguments are allowed"
       else
         echo "\$ php artisan $line"
-        (cd "$ROOT/current" && "$PHP" $(mem_flag) -d max_execution_time=0 artisan "${words[@]}" --no-ansi --no-interaction 2>&1); echo "EXIT $?"
+        (cd "$ROOT/current" && "$PHP" -d max_execution_time=0 artisan "${words[@]}" --no-ansi --no-interaction 2>&1); echo "EXIT $?"
       fi
     fi
   } > "$IN/artisan.log.tmp" 2>&1
@@ -533,9 +541,9 @@ if [[ -f "$ROOT/current/artisan" ]]; then
     queue="$(grep -oE '"queue"[[:space:]]*:[[:space:]]*"[^"]*"' "$ROOT/current/deploy/project.json" 2>/dev/null | sed -E 's/.*:[[:space:]]*"(.*)"/\1/')"
     [[ -f "$ROOT/current/deploy/project.json" ]] || sched="schedule:run"
     # shellcheck disable=SC2086
-    [[ -n "$sched" ]] && (cd "$ROOT/current" && "$PHP" $(mem_flag) artisan $sched --no-ansi >> /dev/null 2>&1)
+    [[ -n "$sched" ]] && (cd "$ROOT/current" && "$PHP" artisan $sched --no-ansi >> /dev/null 2>&1)
     # shellcheck disable=SC2086
-    [[ -n "$queue" ]] && (cd "$ROOT/current" && timeout 58 "$PHP" $(mem_flag) artisan $queue --no-ansi >> /dev/null 2>&1)
+    [[ -n "$queue" ]] && (cd "$ROOT/current" && timeout 58 "$PHP" artisan $queue --no-ansi >> /dev/null 2>&1)
   fi
 fi
 exit 0

@@ -2,10 +2,11 @@
 
 ## 1.3.0 — 2026-12-16
 
-- `php_memory_limit` in project.json: every artisan command the tool runs (hooks, scheduler,
-  queue, `-Artisan`, restore and maintenance) uses it. Hosts often give the PHP command line 128M,
-  and a large app could not even start: every command failed. `-Check` reports the limit, and
-  fails if the server's PHP will not raise it.
+- `php_memory_limit` in project.json: every PHP the cron job starts uses it, and so does every PHP
+  those start (the scheduler's jobs, an app's own `php artisan` calls), through an extra settings
+  folder (`bin/php.d`, via `PHP_INI_SCAN_DIR`) after the server's own. Hosts often give the PHP
+  command line 128M: a large app could not even start, and an install's child processes failed
+  without stopping it. `-Check` reports the limit, and fails if it does not apply.
 
 ## 1.2.2 — 2026-12-16
 

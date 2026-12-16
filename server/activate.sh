@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2015,SC2016,SC2088,SC2046,SC2086 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally; the memory flag is one word or none
+# shellcheck disable=SC2015,SC2016,SC2088 # ok/warn/bad/log always succeed; "~/" and "$" in messages are meant literally
 # cpanel-deploy: puts a release live with one symlink switch, after a database backup.
 #
 #   activate.sh <release.tar.gz>      extract, verify (<tarball>.sha256), activate
@@ -33,9 +33,9 @@ log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
 
 # No time limit: some hosts' PHP command line reads the web php.ini, whose limit stops long
-# installs and migrations part-way. php_memory_limit raises the memory limit for apps that need it.
+# installs and migrations part-way. (php_memory_limit comes from cron.sh, through PHP_INI_SCAN_DIR.)
 artisan() { # artisan <dir> <args...>
-  (cd "$1" && "$PHP" ${PHP_MEMORY_LIMIT:+-dmemory_limit=$PHP_MEMORY_LIMIT} -d max_execution_time=0 artisan "${@:2}" --no-ansi --no-interaction)
+  (cd "$1" && "$PHP" -d max_execution_time=0 artisan "${@:2}" --no-ansi --no-interaction)
 }
 
 env_value() { # env_value KEY: from shared/.env, unquoted

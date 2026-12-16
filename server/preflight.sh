@@ -61,10 +61,10 @@ if [[ $fail -eq 0 ]]; then
   disabled="$("$PHP" -r '$off = array_map("trim", explode(",", (string) ini_get("disable_functions"))); echo implode(" ", array_intersect(array_slice($argv, 1), $off));' -- "${PHP_FUNCTIONS[@]}")"
   [[ -z "$disabled" ]] && ok "PHP functions the app needs are enabled" || bad "disabled PHP functions: $disabled (ask the host to enable them for the command line)"
   ok "PHP memory_limit $("$PHP" -r 'echo ini_get("memory_limit");'), max_execution_time $("$PHP" -r 'echo ini_get("max_execution_time");')"
-  if [[ -n "${PHP_MEMORY_LIMIT:-}" ]]; then
-    raised="$("$PHP" -dmemory_limit="$PHP_MEMORY_LIMIT" -r 'echo ini_get("memory_limit");' 2>/dev/null)"
-    [[ "$raised" == "$PHP_MEMORY_LIMIT" ]] && ok "artisan commands run with memory_limit $PHP_MEMORY_LIMIT (project.json php_memory_limit)" \
-      || bad "this PHP will not raise memory_limit to $PHP_MEMORY_LIMIT for commands (it stays ${raised:-unknown}): ask the host"
+  if [[ -n "${PHP_MEMORY_LIMIT:-}" ]]; then # cron.sh sets it for every PHP it starts (PHP_INI_SCAN_DIR)
+    raised="$("$PHP" -r 'echo ini_get("memory_limit");' 2>/dev/null)"
+    [[ "$raised" == "$PHP_MEMORY_LIMIT" ]] && ok "commands run with memory_limit $PHP_MEMORY_LIMIT (project.json php_memory_limit)" \
+      || bad "commands get memory_limit ${raised:-unknown}, not the project's $PHP_MEMORY_LIMIT: ask the host whether PHP_INI_SCAN_DIR works for cron jobs"
   fi
 fi
 
