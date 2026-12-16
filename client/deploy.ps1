@@ -48,7 +48,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ToolVersion = '1.2.1'
+$ToolVersion = '1.2.2'
 $DeployDir = $PSScriptRoot
 $Project = (Resolve-Path (Join-Path $DeployDir '..')).Path
 Set-Location $Project
@@ -191,7 +191,8 @@ function FtpRequest([string]$name, [string]$content = '') {
     WriteLf $tmp @($content)
     try { FtpPut $tmp "$script:Root/incoming/$name" } finally { Remove-Item $tmp -ErrorAction SilentlyContinue }
 }
-function HomeDir { "/home/$(Val $script:C 'cpanel_user')" }
+# Most hosts put accounts in /home; some use /home2, /home3 and so on (cPanel > General Information > Home Directory).
+function HomeDir { $h = Val $script:C 'home_dir' ''; if ($h) { $h.TrimEnd('/') } else { "/home/$(Val $script:C 'cpanel_user')" } }
 function CronLine { "/bin/bash $(HomeDir)/$script:Root/bin/cron.sh >/dev/null 2>&1" }
 function WaitFor([scriptblock]$done, [string]$what, [int]$minutes) {
     $deadline = (Get-Date).AddMinutes($minutes)

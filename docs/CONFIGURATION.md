@@ -52,7 +52,8 @@ release folder instead (with `PHP_BIN` and `APP_ROOT` set).
 | `ftp_user` | Default: `cpanel_user` |
 | `ftp_password` | Optional. Otherwise the `CPANEL_DEPLOY_FTP_PASSWORD` environment variable, or asked for |
 | `ftp_path_prefix` | When the FTP account does not start in the home folder |
-| `cpanel_user` | The account name: the home folder is `/home/<cpanel_user>` |
+| `cpanel_user` | The account name |
+| `home_dir` | Optional. The home folder when it is not `/home/<cpanel_user>`, for example `/home2/acme` (cPanel > General Information > Home Directory). Used in the cron line `-Setup` prints |
 | `remote_root` | The app's folder under home, for example `apps/smartops`. Must not be inside an old install |
 | `docroot` | The domain's document root under home, as cPanel > Domains shows it |
 | `app_url` | The site's address, with `https://` |

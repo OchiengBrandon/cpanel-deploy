@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 — 2026-12-16
+
+- `home_dir` in a client file: for hosts whose accounts live in `/home2`, `/home3` and so on. The
+  cron line `-Setup` printed always said `/home/<user>`, which does not exist there.
+
 ## 1.2.1 — 2026-12-16
 
 - Hooks and `-Artisan` run PHP with no time limit. Some hosts' PHP command line reads the web
