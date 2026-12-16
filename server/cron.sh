@@ -99,6 +99,7 @@ adopt() {
     [[ -e "$legacy/$d" && ! -e "$ROOT/shared/$d" ]] || continue
     mkdir -p "$(dirname "$ROOT/shared/$d")"
     if cp -a "$legacy/$d" "$ROOT/shared/$d"; then
+      echo "$d" >> "$ROOT/shared/.adopt-copied"
       log "adopt: copied $d ($(du -sh "$ROOT/shared/$d" 2>/dev/null | cut -f1))"
     else
       log "adopt: copying $d failed (disk space?)"; rm -rf "${ROOT:?}/shared/$d"; return 1
@@ -166,13 +167,20 @@ deploy() {
   if [[ $rc -eq 0 ]]; then
     rm -f "$tarball" "$tarball.sha256" "$IN/release.failed.tar.gz" "$IN/install.env"
     [[ -f "$BIN/cron.sh.next" ]] && mv -f "$BIN/cron.sh.next" "$BIN/cron.sh"
-    [[ -n "$adopting" ]] && disable_legacy_cron
+    [[ -n "$adopting" ]] && { disable_legacy_cron; rm -f "$ROOT/shared/.adopt-copied"; }
     set_status "OK $(cat "$ROOT/current/REVISION" 2>/dev/null || echo release)"
     drop_lock
   else
     rm -f "$BIN/cron.sh.next"
     # An adoption that did not go live starts again from the old install next time.
-    if [[ -n "$adopting" && ! -e "$ROOT/current" ]]; then rm -f "$ROOT/shared/.env" "$ROOT/shared/.adopted-from"; fi
+    # Its copies of the old folders go too: the old ones keep changing until the switch.
+    if [[ -n "$adopting" && ! -e "$ROOT/current" ]]; then
+      local copied
+      while IFS= read -r copied; do
+        [[ -n "$copied" && "$copied" != *..* ]] && rm -rf "${ROOT:?}/shared/$copied"
+      done < <(cat "$ROOT/shared/.adopt-copied" 2>/dev/null)
+      rm -f "$ROOT/shared/.env" "$ROOT/shared/.adopted-from" "$ROOT/shared/.adopt-copied"
+    fi
     if [[ $rc -eq 3 ]]; then fail "the new release did not answer and was taken back off; see above"
     else fail "the release was not activated; the old version is still live"; fi
     return 1
