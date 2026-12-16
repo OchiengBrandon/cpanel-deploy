@@ -51,6 +51,13 @@ cnf="$("$PHP" "$HERE/server/db.php" mycnf "$T/.env")"
 check "quoted password with quote and #" grep -qF 'password="p@ss\"word #1"' <<< "$cnf"
 check "host passed through" grep -qF 'host="db.local"' <<< "$cnf"
 
+echo ".env saved on Windows (CRLF)"
+mkdir -p "$T/crlf/shared"
+printf 'APP_URL="https://shop.test"\r\nDB_DATABASE=acct_shop\r\nDB_PASSWORD=pw\r\n' > "$T/crlf/shared/.env"
+check "db.php ignores the CR" bash -c "'$PHP' '$HERE/server/db.php' mycnf '$T/crlf/shared/.env' | grep -qx 'password=\"pw\"'"
+lib="$(sed '/^main "\$@"/,$d' "$HERE/server/activate.sh")"
+check "env_value drops the CR" bash -c "APP_ROOT='$T/crlf'; eval \"\$1\"; [[ \"\$(env_value DB_DATABASE)\" == acct_shop && \"\$(env_value APP_URL)\" == https://shop.test ]]" _ "$lib"
+
 echo "backup files"
 printf 'SELECT 1;\n-- dump complete\n' | gzip > "$T/good.sql.gz"
 printf 'SELECT 1;\n' | gzip > "$T/cut.sql.gz"

@@ -36,7 +36,7 @@ artisan() { # artisan <dir> <args...>
 }
 
 env_value() { # env_value KEY: from shared/.env, unquoted
-  { grep -E "^$1=" "$SHARED/.env" 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+  { grep -E "^$1=" "$SHARED/.env" 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
 }
 
 load_project() { # load_project <release dir>: the release's own deploy/project.json
@@ -73,7 +73,12 @@ prepare_shared() { # prepare_shared <release dir>
   for f in "${SHARED_FILES[@]}"; do
     [[ -f "$SHARED/$f" ]] || die "shared/$f is missing (deploy.ps1 -Setup creates it)"
   done
-  [[ -f "$SHARED/.env" ]] && chmod 600 "$SHARED/.env"
+  if [[ -f "$SHARED/.env" ]]; then
+    chmod 600 "$SHARED/.env"
+    # A .env saved on Windows has CRLF line ends: Laravel reads it, but shell tools would
+    # see "name\r". Laravel reads LF the same, so convert once.
+    if grep -q $'\r' "$SHARED/.env"; then sed -i 's/\r$//' "$SHARED/.env" && log "shared/.env: Windows line ends converted"; fi
+  fi
   env_add
   env_required
 }

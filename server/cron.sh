@@ -272,7 +272,7 @@ restore_file() {
     "$PHP" "$BIN/db.php" drop-all "$ROOT/shared/.env" || return 1
     cnf="$(mktemp "$ROOT/shared/.my.cnf.XXXXXX")"; chmod 600 "$cnf"
     "$PHP" "$BIN/db.php" mycnf "$ROOT/shared/.env" > "$cnf"
-    local db; db="$(grep -E '^DB_DATABASE=' "$ROOT/shared/.env" | tail -n1 | cut -d= -f2- | tr -d '"'"'")"
+    local db; db="$(grep -E '^DB_DATABASE=' "$ROOT/shared/.env" | tail -n1 | cut -d= -f2- | tr -d '"'"'\r")"
     if gzip -dc "$1" | mysql --defaults-extra-file="$cnf" --default-character-set=utf8mb4 "$db"; then rm -f "$cnf"; return 0; fi
     rm -f "$cnf"
     echo "the mysql client failed; trying the PHP loader"
