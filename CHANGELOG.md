@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 — 2026-12-16
+
+- `php_memory_limit` in project.json: every artisan command the tool runs (hooks, scheduler,
+  queue, `-Artisan`, restore and maintenance) uses it. Hosts often give the PHP command line 128M,
+  and a large app could not even start: every command failed. `-Check` reports the limit, and
+  fails if the server's PHP will not raise it.
+
 ## 1.2.2 — 2026-12-16
 
 - `home_dir` in a client file: for hosts whose accounts live in `/home2`, `/home3` and so on. The

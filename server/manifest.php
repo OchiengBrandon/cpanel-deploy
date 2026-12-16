@@ -34,6 +34,7 @@ $defaults = [
     'php_min' => '8.3.0',
     'php_extensions' => ['bcmath', 'ctype', 'curl', 'dom', 'fileinfo', 'mbstring', 'openssl', 'pdo_mysql', 'tokenizer', 'xml'],
     'php_extensions_optional' => ['gd', 'intl', 'zip'],
+    'php_memory_limit' => '',
     'php_functions' => ['proc_open', 'proc_close', 'escapeshellarg', 'symlink', 'putenv'],
     'shared_dirs' => ['storage'],
     'shared_files' => ['.env'],
@@ -74,7 +75,13 @@ foreach (['shared_dirs', 'shared_files', 'writable_dirs', 'remove_files'] as $ke
     }
 }
 
+if (! preg_match('/^(|-1|[1-9][0-9]*[KMG]?)$/', (string) $p['php_memory_limit'])) {
+    fwrite(STDERR, "{$file}: php_memory_limit must look like 512M, 1G or -1\n");
+    exit(1);
+}
+
 $scalar('APP_NAME', $p['app']);
+$scalar('PHP_MEMORY_LIMIT', $p['php_memory_limit']);
 $scalar('PHP_MIN', $p['php_min']);
 $list('PHP_EXTENSIONS', $p['php_extensions']);
 $list('PHP_EXTENSIONS_OPTIONAL', $p['php_extensions_optional']);

@@ -36,6 +36,7 @@ Two files per project: `deploy/project.json` describes the app and is committed;
 | `backup_hour` | `2` | Hour (server time) of the nightly backup |
 | `scheduler` | `schedule:run` | Artisan command run every minute; empty for none |
 | `queue` | none | Artisan command run every minute for up to 58 seconds, for example `queue:work --stop-when-empty --max-time=50` |
+| `php_memory_limit` | `""` | Optional, for example `512M`. Every artisan command the tool runs (hooks, scheduler, queue, `-Artisan`) uses this PHP memory limit. Hosts often give the command line 128M, less than a large app needs to start |
 | `artisan_allowed` | `about migrate:status ...` | Commands `-Artisan` may run |
 
 A hook is an artisan command line, split on spaces. A leading `!` runs a shell command in the
