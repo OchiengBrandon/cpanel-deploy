@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 — 2026-12-16
+
+- A `.env` saved on Windows (CRLF line ends) no longer breaks `mysqldump` or the health
+  check: the shell helpers drop the CR, and `shared/.env` is converted to LF once. Found on
+  the first live adoption, where the backup fell back to the PHP dumper.
+
 ## 1.0.0 — 2026-12-16
 
 First release. Grew out of ShopCore One's FTP deploy scripts, made general for every project.
