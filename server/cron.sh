@@ -446,7 +446,7 @@ artisan_request() {
       elif [[ "$line" =~ [\;\&\|\`\$\<\>] ]]; then echo "FAILED: only plain arguments are allowed"
       else
         echo "\$ php artisan $line"
-        (cd "$ROOT/current" && "$PHP" artisan "${words[@]}" --no-ansi --no-interaction 2>&1); echo "EXIT $?"
+        (cd "$ROOT/current" && "$PHP" -d max_execution_time=0 artisan "${words[@]}" --no-ansi --no-interaction 2>&1); echo "EXIT $?"
       fi
     fi
   } > "$IN/artisan.log.tmp" 2>&1

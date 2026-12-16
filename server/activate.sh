@@ -32,8 +32,10 @@ MOVED=()      # "original|moved-aside" pairs, put back if a first switch fails
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
 
+# No time limit: some hosts' PHP command line reads the web php.ini, whose limit stops long
+# installs and migrations part-way.
 artisan() { # artisan <dir> <args...>
-  (cd "$1" && "$PHP" artisan "${@:2}" --no-ansi --no-interaction)
+  (cd "$1" && "$PHP" -d max_execution_time=0 artisan "${@:2}" --no-ansi --no-interaction)
 }
 
 env_value() { # env_value KEY: from shared/.env, unquoted

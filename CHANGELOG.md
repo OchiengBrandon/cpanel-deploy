@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 — 2026-12-16
+
+- Hooks and `-Artisan` run PHP with no time limit. Some hosts' PHP command line reads the web
+  `php.ini`, whose 30 to 300 second limit stopped long installs and migrations part-way.
+
 ## 1.2.0 — 2026-12-16
 
 - Taking over an in-place install whose `public/storage` is a real folder (a host that refused the

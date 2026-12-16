@@ -48,7 +48,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ToolVersion = '1.2.0'
+$ToolVersion = '1.2.1'
 $DeployDir = $PSScriptRoot
 $Project = (Resolve-Path (Join-Path $DeployDir '..')).Path
 Set-Location $Project
