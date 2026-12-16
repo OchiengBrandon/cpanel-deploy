@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 — 2026-12-16
+
+- `-Setup` printed "PHP 8.3 or newer" instead of the project's `php_min` when the client file had
+  `env` values: a loop variable in `-Setup` hid the project settings (PowerShell names ignore case).
+
 ## 1.1.0 — 2026-12-16
 
 - `-Cleanup`: lists, then removes, what is left once the new layout runs: the adopted old

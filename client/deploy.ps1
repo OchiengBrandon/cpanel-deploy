@@ -48,7 +48,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ToolVersion = '1.1.0'
+$ToolVersion = '1.1.1'
 $DeployDir = $PSScriptRoot
 $Project = (Resolve-Path (Join-Path $DeployDir '..')).Path
 Set-Location $Project
@@ -265,7 +265,7 @@ function Do-Setup {
                 DB_CONNECTION = 'mysql'; DB_HOST = (Val $db 'host' 'localhost'); DB_PORT = (Val $db 'port' '3306')
                 DB_DATABASE = $dbName; DB_USERNAME = $dbUser; DB_PASSWORD = $quoted }
             $extra = Val $c 'env'
-            if ($extra) { foreach ($p in $extra.PSObject.Properties) { $set[$p.Name] = "$($p.Value)" } }
+            if ($extra) { foreach ($kv in $extra.PSObject.Properties) { $set[$kv.Name] = "$($kv.Value)" } }
             $seen = @{}
             $lines = foreach ($line in (Get-Content $example)) {
                 if ($line -match '^([A-Z][A-Z0-9_]*)=' -and $set.ContainsKey($Matches[1])) { $seen[$Matches[1]] = 1; "$($Matches[1])=$($set[$Matches[1]])" } else { $line }
