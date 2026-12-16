@@ -1,0 +1,42 @@
+{
+    "app": "CHANGE-app-name",
+    "php_min": "8.3.0",
+    "php_extensions": ["bcmath", "ctype", "curl", "dom", "fileinfo", "mbstring", "openssl", "pdo_mysql", "tokenizer", "xml"],
+    "php_extensions_optional": ["gd", "intl", "zip"],
+
+    "build": [
+        "composer install --no-dev --optimize-autoloader --no-interaction --ignore-platform-req=php",
+        "npm ci --no-audit --no-fund",
+        "npm run build"
+    ],
+    "require_files": ["vendor/autoload.php", "public/build/manifest.json"],
+    "exclude": ["tests", ".github", ".claude", "storage", "docs", ".idea", ".vscode", "public/uploads"],
+
+    "shared_dirs": ["storage"],
+    "shared_files": [".env"],
+    "writable_dirs": ["bootstrap/cache"],
+    "remove_files": ["public/ops.php", "setup.php", "public/setup.php", "public/install.php"],
+
+    "env_example": "deploy/env.example",
+    "env_required": ["APP_KEY", "APP_URL", "DB_DATABASE", "DB_USERNAME"],
+    "env_add": {},
+
+    "hooks": {
+        "install": ["migrate --force", "db:seed --force"],
+        "before": [],
+        "migrate": ["migrate --force"],
+        "after_migrate": [],
+        "once": {},
+        "after": ["storage:link --force", "optimize"],
+        "after_switch": ["queue:restart"]
+    },
+
+    "maintenance": "pending",
+    "health_path": "/up",
+    "keep_releases": 5,
+    "keep_backups": 14,
+    "backup_hour": 2,
+    "scheduler": "schedule:run",
+    "queue": "queue:work --stop-when-empty --max-time=50",
+    "artisan_allowed": ["about", "migrate:status", "optimize:clear", "optimize", "queue:restart", "storage:link"]
+}

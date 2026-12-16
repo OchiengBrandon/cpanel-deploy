@@ -1,0 +1,3 @@
+# cpanel-deploy: server logins and passwords never go into Git
+/clients/*.json
+!/clients/*.example.json

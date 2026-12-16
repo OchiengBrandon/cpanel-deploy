@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.0.0 — 2026-12-16
+
+First release. Grew out of ShopCore One's FTP deploy scripts, made general for every project.
+
+- Windows client (`deploy.ps1`, also PowerShell 7 on macOS and Linux): setup, check, deploy,
+  info, log, status, backup with download, restore, rollback, maintenance, allowed artisan
+  commands, `-All` clients.
+- Server runner for one cron job: releases with an atomic switch, backup before every update,
+  migrations with maintenance only when needed, one-time hooks, health check with automatic
+  switch-back, adoption of in-place installs with full restore if the first deploy fails,
+  nightly backups, scheduler and queue.
+- PHP dumper and loader for hosts without `mysqldump`; every backup checked for completeness.
+- Composer package (`vendor/bin/cpanel-deploy install`) and installers without Composer.
+
+Tested end to end with Smart Ops: an install of the November 2026 version with data in every
+table, taken over through FTP and upgraded to the booking release; every original row and
+column compared after the upgrade, and after a failed first deploy that was rolled back.

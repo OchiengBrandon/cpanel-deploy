@@ -1,0 +1,86 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * cpanel-deploy installer, for projects that add it with Composer:
+ *
+ *   composer require --dev ochiengbrandon/cpanel-deploy
+ *   vendor/bin/cpanel-deploy install      put deploy/ into this project, or update it
+ *   vendor/bin/cpanel-deploy version      the installed and the packaged version
+ *
+ * Tool files (deploy.ps1, server/) are replaced; the project's own files (project.json,
+ * env.example, clients/) are never touched. Server scripts are written with Unix line endings.
+ */
+
+declare(strict_types=1);
+
+$src = dirname(__DIR__);
+$project = getcwd();
+$command = $argv[1] ?? 'help';
+$version = trim((string) file_get_contents("{$src}/VERSION"));
+$dest = "{$project}/deploy";
+
+if ($command === 'version') {
+    $installed = is_file("{$dest}/VERSION") ? trim((string) file_get_contents("{$dest}/VERSION")) : 'not installed';
+    echo "package {$version}, this project {$installed}\n";
+    exit(0);
+}
+if ($command !== 'install') {
+    echo "usage: vendor/bin/cpanel-deploy install | version\n";
+    exit($command === 'help' ? 0 : 64);
+}
+if (! is_file("{$project}/composer.json")) {
+    fwrite(STDERR, "run this from the project folder (no composer.json in {$project})\n");
+    exit(1);
+}
+
+$copy = static function (string $from, string $to, bool $lf = false, bool $keep = false): void {
+    if ($keep && is_file($to)) {
+        return;
+    }
+    @mkdir(dirname($to), 0755, true);
+    $text = (string) file_get_contents($from);
+    if ($lf) {
+        $text = str_replace("\r\n", "\n", $text);
+    }
+    file_put_contents($to, $text);
+};
+
+$copy("{$src}/client/deploy.ps1", "{$dest}/deploy.ps1");
+foreach (['cron.sh', 'activate.sh', 'preflight.sh', 'manifest.php', 'db.php'] as $f) {
+    $copy("{$src}/server/{$f}", "{$dest}/server/{$f}", true);
+    if (str_ends_with($f, '.sh')) {
+        @chmod("{$dest}/server/{$f}", 0755);
+    }
+}
+$copy("{$src}/templates/client.example.json", "{$dest}/clients/client.example.json", true);
+$copy("{$src}/templates/gitignore", "{$dest}/.gitignore", true);
+$copy("{$src}/templates/gitattributes", "{$dest}/.gitattributes", true);
+$copy("{$src}/VERSION", "{$dest}/VERSION", true);
+$copy("{$src}/LICENSE", "{$dest}/LICENSE-cpanel-deploy.txt");
+foreach (['project.json', 'env.example'] as $f) {
+    if (! is_file("{$dest}/{$f}")) {
+        $copy("{$src}/templates/{$f}", "{$dest}/{$f}", true);
+        echo "created deploy/{$f}: fill it in\n";
+    }
+}
+file_put_contents("{$dest}/README.md", <<<MD
+# Deploying this app
+
+This folder is cpanel-deploy {$version}. Do not edit `deploy.ps1` or `server/` here:
+update them with `composer update ochiengbrandon/cpanel-deploy` and `vendor/bin/cpanel-deploy install`.
+
+- `project.json`: what this app needs (in Git)
+- `clients/<name>.json`: one server each (not in Git)
+- `.\\deploy\\deploy.ps1 -Client <name> -Setup`, then `-Check`, then `.\\deploy\\deploy.ps1 -Client <name>`
+
+MD);
+// release archives and downloaded database backups (customer data) never go into Git
+$gi = "{$project}/.gitignore";
+$have = is_file($gi) ? file($gi, FILE_IGNORE_NEW_LINES) : [];
+foreach (['/dist/', '/backups/'] as $line) {
+    if (! in_array($line, $have, true)) {
+        file_put_contents($gi, (is_file($gi) && ! str_ends_with((string) file_get_contents($gi), "\n") ? "\n" : '').$line."\n", FILE_APPEND);
+    }
+}
+echo "cpanel-deploy {$version} installed in deploy/\n";

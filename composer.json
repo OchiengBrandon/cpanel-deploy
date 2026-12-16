@@ -1,0 +1,10 @@
+{
+    "name": "ochiengbrandon/cpanel-deploy",
+    "description": "Deploy PHP and Laravel apps from a PC to cPanel or DirectAdmin over FTP, with zero-downtime releases, backups, adoption of existing installs and rollback. No SSH needed.",
+    "type": "library",
+    "license": "proprietary",
+    "authors": [{ "name": "Ochieng Brandon" }],
+    "require": { "php": ">=8.1" },
+    "bin": ["bin/cpanel-deploy"],
+    "config": { "sort-packages": true }
+}

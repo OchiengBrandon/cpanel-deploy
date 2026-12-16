@@ -1,0 +1,3 @@
+# cpanel-deploy: server scripts run under bash on Linux
+server/* text eol=lf
+*.json text eol=lf

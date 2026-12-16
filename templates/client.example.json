@@ -1,0 +1,23 @@
+{
+    "_help": "One server. Copy to <client>.json (Git ignores it: it can hold passwords). See docs/CONFIGURATION.md.",
+
+    "host": "CHANGE-server-or-domain",
+    "ftp_host": "",
+    "ftp_port": 21,
+    "ftp_tls": "require",
+    "ftp_user": "",
+    "ftp_password": "",
+    "ftp_path_prefix": "",
+
+    "cpanel_user": "CHANGE-cpanel-username",
+    "remote_root": "apps/CHANGE-app",
+    "docroot": "CHANGE-domain-folder",
+    "app_url": "https://CHANGE-domain",
+    "php_bin": "",
+
+    "legacy_path": "",
+
+    "db": { "name": "", "user": "", "password": "", "host": "localhost" },
+    "env": {},
+    "install": {}
+}

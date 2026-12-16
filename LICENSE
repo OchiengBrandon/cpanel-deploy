@@ -1,0 +1,133 @@
+cpanel-deploy
+Proprietary Software Licence Agreement
+
+Copyright © 2026 Ochieng Brandon. All rights reserved.
+
+------------------------------------------------------------------------------
+IMPORTANT — READ BEFORE INSTALLING OR USING
+
+This is a legal agreement between you (the "Licensee") and Ochieng Brandon (the
+"Licensor"). By installing, copying, or using cpanel-deploy (the "Software"),
+you agree to be bound by it. If you do not agree, do not install or use the
+Software.
+------------------------------------------------------------------------------
+
+
+1. OWNERSHIP
+
+   The Software, its source code, its scripts, its documentation, and every
+   part of it are the exclusive property of the Licensor. It is licensed, never
+   sold. The Licensor retains all right, title and interest in it, including
+   all copyright, trade secrets and any other intellectual property rights,
+   whether registered or not.
+
+   Nothing in this agreement transfers ownership of anything.
+
+
+2. GRANT OF LICENCE
+
+   The Licensor grants the Licensee a non-exclusive, non-transferable,
+   non-sublicensable, revocable licence to install and use the Software only:
+
+   (a) to deploy and maintain software products owned or licensed by the
+       Licensor, such as Smart Ops, ShopCore and SACCO Pro; and
+   (b) on the servers and for the clients agreed with the Licensor.
+
+   The scripts the Software places in a project's deploy folder and on a
+   server remain part of the Software and are covered by this agreement
+   wherever they are copied.
+
+
+3. RESTRICTIONS
+
+   The Licensee shall not, and shall not permit any other person to:
+
+   (a) copy the Software except as needed to use it under clause 2;
+   (b) sell, rent, lease, lend, sublicense, distribute, publish, or otherwise
+       make the Software available to any third party;
+   (c) use the Software to deploy software not covered by clause 2;
+   (d) modify, adapt, translate, or create derivative works of the Software,
+       other than through its project and client settings files;
+   (e) remove, obscure, or alter any copyright or other proprietary notice in
+       the Software or in this file; or
+   (f) use the Software to build a competing product.
+
+
+4. DATA
+
+   The Software copies, backs up, restores and changes databases and files on
+   the Licensee's servers. Those data belong to their owners; the Licensor
+   claims no ownership of them. The Licensee is responsible for them: for
+   keeping independent backups, for their lawful processing, and for complying
+   with the Data Protection Act, 2019 (Kenya) and any other law that applies.
+   Database backups downloaded by the Software may contain personal data and
+   must be stored securely.
+
+
+5. CREDENTIALS
+
+   The Licensee is responsible for the server, FTP and database credentials it
+   places in the Software's settings files, and for keeping those files out of
+   any shared or public location.
+
+
+6. SUPPORT AND UPDATES
+
+   Support and updates are provided only where a current support agreement is
+   in force, and on the terms of that agreement.
+
+
+7. WARRANTY DISCLAIMER
+
+   THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-
+   INFRINGEMENT.
+
+   The Licensor does not warrant that the Software will be uninterrupted or
+   error-free, that every deployment or restore will succeed, or that it will
+   meet the Licensee's requirements.
+
+   Nothing in this clause excludes any liability that cannot lawfully be
+   excluded.
+
+
+8. LIMITATION OF LIABILITY
+
+   TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE LICENSOR SHALL NOT BE LIABLE FOR
+   ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR
+   ANY LOSS OF PROFIT, REVENUE, GOODWILL, BUSINESS, OR DATA, ARISING OUT OF OR
+   IN CONNECTION WITH THE SOFTWARE, HOWEVER CAUSED.
+
+   THE LICENSOR'S TOTAL AGGREGATE LIABILITY UNDER THIS AGREEMENT SHALL NOT
+   EXCEED THE FEES PAID BY THE LICENSEE FOR THE SOFTWARE IN THE TWELVE (12)
+   MONTHS PRECEDING THE EVENT GIVING RISE TO THE CLAIM.
+
+
+9. TERM AND TERMINATION
+
+   This licence continues until terminated. It terminates automatically,
+   without notice, if the Licensee breaches any term of it. On termination the
+   Licensee shall cease all use of the Software and remove every copy,
+   including the copies in project deploy folders and on servers. Clauses 1,
+   3, 4, 7, 8 and 10 survive termination.
+
+
+10. GOVERNING LAW
+
+    This agreement is governed by the laws of the Republic of Kenya. The courts
+    of Kenya have exclusive jurisdiction over any dispute arising from it.
+
+
+11. ENTIRE AGREEMENT
+
+    This agreement, together with any written agreement signed by both
+    parties, is the entire agreement between them about the Software. If any
+    provision is held unenforceable, the rest remains in force.
+
+
+------------------------------------------------------------------------------
+Ochieng Brandon
+Eldoret, Uasin Gishu County, Kenya
+brandonochieng@icloud.com
+------------------------------------------------------------------------------
