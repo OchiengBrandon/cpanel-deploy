@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 — 2026-12-16
+
+- A first deploy onto an old install that fails now also removes its copies of the old
+  folders (`storage`, uploads). Before, the next attempt reused the stale copy, so files the
+  old site wrote in between were left out. Found on the second live adoption.
+
 ## 1.0.1 — 2026-12-16
 
 - A `.env` saved on Windows (CRLF line ends) no longer breaks `mysqldump` or the health
