@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 — 2026-12-16
+
+- Taking over an in-place install whose `public/storage` is a real folder (a host that refused the
+  storage link) copies its files into `shared/storage/app/public`, without overwriting any.
+
 ## 1.1.1 — 2026-12-16
 
 - `-Setup` printed "PHP 8.3 or newer" instead of the project's `php_min` when the client file had

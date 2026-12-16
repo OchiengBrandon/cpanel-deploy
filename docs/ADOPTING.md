@@ -21,7 +21,9 @@ does not start.
    database answers, how much will be copied, and which cron lines run the old app.
 2. The old `.env` is copied to `shared/.env`. Its `APP_KEY` is kept: encrypted data stays
    readable and people stay signed in.
-3. The `shared_dirs` (for example `storage` and `public/uploads`) are copied into `shared/`.
+3. The `shared_dirs` (for example `storage` and `public/uploads`) are copied into `shared/`. A real
+   `public/storage` folder (a host that refused the storage link) is merged into
+   `shared/storage/app/public`, without overwriting.
    The old folder is not changed.
 4. Missing `env_add` keys are added to `shared/.env`.
 5. The database is backed up, then updated (maintenance mode on the old app while migrations run).

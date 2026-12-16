@@ -108,6 +108,16 @@ adopt() {
       log "adopt: copying $d failed (disk space?)"; rm -rf "${ROOT:?}/shared/$d"; return 1
     fi
   done
+  # A host that refused the storage link may have had a real public/storage folder, filled by hand.
+  # Its files go to the public disk; nothing there is overwritten.
+  if grep -qx storage "$ROOT/shared/.adopt-copied" 2>/dev/null && [[ -d "$legacy/public/storage" && ! -L "$legacy/public/storage" ]]; then
+    mkdir -p "$ROOT/shared/storage/app/public"
+    if cp -an "$legacy/public/storage/." "$ROOT/shared/storage/app/public/"; then
+      log "adopt: merged the old public/storage folder into storage/app/public"
+    else
+      log "adopt: copying public/storage failed (disk space?)"; return 1
+    fi
+  fi
   # compiled views, cached config and sessions files of the old code
   rm -rf "$ROOT/shared/storage/framework/views/"* "$ROOT/shared/storage/framework/cache/data/"* "$ROOT/shared/storage/framework/down" 2>/dev/null
   echo "$LEGACY" > "$ROOT/shared/.adopted-from"
