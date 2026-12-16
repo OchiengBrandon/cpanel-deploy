@@ -43,6 +43,19 @@ does not start.
 - Add the new cron line, if `-Setup` asked you to, and remove the commented old lines in
   cPanel > Cron Jobs when you like.
 
+## Removing the old install
+
+Once the new version has run for two days and you are happy with it:
+
+```powershell
+.\deploy\deploy.ps1 -Client <name> -Cleanup
+```
+
+It lists the old install's application files and the folders moved aside, with their size, and
+removes them when you type `yes`. Only names that belong to a Laravel app are removed; anything
+else in the old folder is listed and kept. After that there is no going back by hand to the old
+version (the pre-deploy backup in `shared/backups` still has the old database).
+
 ## Going back by hand
 
 If you ever need the old version back after a successful adoption:

@@ -21,6 +21,7 @@
   .\deploy\deploy.ps1 -Client acme -Rollback     # the previous release (the database stays)
   .\deploy\deploy.ps1 -Client acme -Maintenance on
   .\deploy\deploy.ps1 -Client acme -Artisan "migrate:status"
+  .\deploy\deploy.ps1 -Client acme -Cleanup           # remove the old install and leftovers
   .\deploy\deploy.ps1 -Client acme -Log
 #>
 [CmdletBinding()]
@@ -37,6 +38,7 @@ param(
     [string]$Restore = '',
     [ValidateSet('', 'on', 'off')][string]$Maintenance = '',
     [string]$Artisan = '',
+    [switch]$Cleanup,
     [switch]$SkipBuild,
     [switch]$SkipPull,
     [switch]$AllowDirty,
@@ -359,6 +361,21 @@ function Do-Artisan([string]$line) {
     Write-Host $out
 }
 
+function Do-Cleanup {
+    Step "Clean-up on $($script:C._name)"
+    UploadRunner
+    $out = AskFor 'cleanup.request' 'cleanup.log' 'list' 'clean-up list' 5
+    Write-Host $out
+    if ($out -notmatch '(?m)^can go') { return }
+    if (-not $Yes) {
+        $answer = Read-Host 'Delete these from the server? Type yes'
+        if ($answer -ne 'yes') { Note 'Nothing removed.'; return }
+    }
+    $out = AskFor 'cleanup.request' 'cleanup.log' 'apply' 'clean-up result' 10
+    Write-Host $out
+    if ($out -notmatch '(?m)^OK') { throw 'clean-up failed: see above' }
+}
+
 function Do-Log {
     $l = FtpGet "$script:Root/incoming/deploy.log"
     if ($l) { Write-Host (($l -split "`n" | Select-Object -Last 100) -join "`n") } else { Write-Host 'No deploy log yet.' }
@@ -478,6 +495,7 @@ try {
             elseif ($Rollback) { Step "Rolling back $($t._name)"; Do-Simple 'rollback.request' '' 'rollback' }
             elseif ($Maintenance) { Do-Simple 'maintenance.request' $Maintenance "maintenance $Maintenance" }
             elseif ($Artisan) { Do-Artisan $Artisan }
+            elseif ($Cleanup) { Do-Cleanup }
             else { Do-Deploy }
         }
         catch {

@@ -2,6 +2,11 @@
 
 ## 1.1.0 — 2026-12-16
 
+- `-Cleanup`: lists, then removes, what is left once the new layout runs: the adopted old
+  install's application files (only names a Laravel app has; anything else is kept and listed),
+  folders the first deploy moved aside, rolled-back releases and failed uploads. It waits two days
+  after a takeover, refuses while a cron line still runs the old install or the live release is
+  not OK, and never touches the docroot link. See docs/COMMANDS.md.
 - Takes over an install that already uses `releases/`, `shared/` and `current` (an earlier deploy
   script): a client file with no `db` and no `legacy_path` uses the server's `shared/.env` as it is.
   `-Check` reports it. See docs/ADOPTING.md.

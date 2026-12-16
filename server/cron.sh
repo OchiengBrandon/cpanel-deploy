@@ -12,6 +12,7 @@
 #   rollback.request           the release before the live one
 #   maintenance.request        "on" or "off"
 #   artisan.request            one artisan command from the project's allowed list -> artisan.log
+#   cleanup.request            "list" or "apply": old install and leftovers          -> cleanup.log
 # Results: incoming/deploy.log and incoming/STATUS. Then it runs the app's scheduler (and queue),
 # and a database backup once a day.
 # No `set -u`: bash 4.2 (CentOS 7 cPanel servers) treats an empty array as unset.
@@ -146,6 +147,102 @@ disable_second_scheduler() {
   else
     log "could not edit the cron jobs: in cPanel > Cron Jobs, delete the line that runs schedule:run in $ROOT/current"
   fi
+}
+
+# ------------------------------------------------------------------ clean-up
+# cleanup.request holds "list" or "apply". Removes what is left over once the new layout runs:
+# the adopted old install's application files, folders moved aside on the first deploy, releases
+# taken off by a rollback, and failed uploads. Only names it knows are removed; anything else in
+# the old folder is reported and left. The old install goes only when the live release has run for
+# CLEANUP_DAYS days since adoption and none of the old install's cron lines is still active.
+CLEANUP_DAYS=2
+LEGACY_APP_NAMES=(app bootstrap config database lang resources routes storage tests vendor node_modules
+  artisan server.php composer.json composer.lock composer.phar package.json package-lock.json yarn.lock
+  vite.config.js vite.config.ts vite.config.mjs webpack.mix.js tailwind.config.js postcss.config.js
+  phpunit.xml phpstan.neon .env .env.example .env.backup .editorconfig .gitattributes .gitignore
+  .styleci.yml .prettierrc .npmrc README.md CHANGELOG.md AGENTS.md CLAUDE.md docs setup.php
+  .setup_complete progress.txt php.ini database-updates.sql .git .github .claude .vscode .idea)
+
+cleanup_list() { # prints "path<TAB>why" lines of what can go; reasons for keeping go to stderr
+  local legacy adopted age days f name doc doc_real
+  doc="${DOCROOT:+$HOME/$DOCROOT}"
+  doc_real="$(readlink -f "$doc" 2>/dev/null)"
+  for f in "$ROOT"/releases/.rolled-back-* "$ROOT"/releases/*.failed "$IN/release.failed.tar.gz"; do
+    [[ -e "$f" ]] && printf '%s\t%s\n' "$f" "left over from a rollback or a failed deploy"
+  done
+  adopted="$(cat "$ROOT/shared/.adopted-from" 2>/dev/null)"
+  [[ -n "$adopted" ]] || { echo "no old install was taken over here" >&2; return 0; }
+  legacy="$HOME/$adopted"
+  # folders the first deploy moved aside, next to the docroot or in the old install
+  for f in "$legacy"/*.old-[0-9]* ${doc:+"$(dirname "$doc")"/*.old-[0-9]*}; do
+    [[ -d "$f" && ! -L "$f" ]] && printf '%s\t%s\n' "$f" "moved aside by the first deploy"
+  done
+  [[ -d "$legacy" ]] || return 0
+  case "$legacy/" in "$ROOT/"*|"$HOME/") echo "~/$adopted is not a folder that can be cleaned" >&2; return 0 ;; esac
+  case "$ROOT/" in "$legacy/"*) echo "~/$adopted holds the deploy folder: left as it is" >&2; return 0 ;; esac
+  age=$(( ($(date +%s) - $(stat -c %Y "$ROOT/shared/.adopted-from")) / 86400 ))
+  if (( age < CLEANUP_DAYS )); then
+    days=$(( CLEANUP_DAYS - age ))
+    echo "the old install ~/$adopted can be removed in $days day(s): the new version has to run for $CLEANUP_DAYS days first" >&2
+    return 0
+  fi
+  if command -v crontab >/dev/null && grep -v '^[[:space:]]*#' <<< "$(crontab -l 2>/dev/null)" | grep -F "$legacy/" >/dev/null; then
+    echo "a cron line still runs the old install ~/$adopted: turn it off in Cron Jobs first" >&2
+    return 0
+  fi
+  for name in "${LEGACY_APP_NAMES[@]}"; do
+    f="$legacy/$name"
+    [[ -e "$f" || -L "$f" ]] || continue
+    [[ -L "$f" ]] && continue
+    [[ -n "$doc_real" && ( "$(readlink -f "$f")" == "$doc_real" || "$doc_real/" == "$(readlink -f "$f")/"* ) ]] && continue
+    printf '%s\t%s\n' "$f" "old install's application"
+  done
+  # public/ of the old install, unless it is (or holds) the live docroot link
+  f="$legacy/public"
+  if [[ -d "$f" && ! -L "$f" && "$f" != "$doc" && "$doc/" != "$f/"* ]]; then
+    printf '%s\t%s\n' "$f" "old install's public folder"
+  fi
+  local other=()
+  for f in "$legacy"/* "$legacy"/.[!.]*; do
+    [[ -e "$f" || -L "$f" ]] || continue
+    name="$(basename "$f")"
+    [[ " ${LEGACY_APP_NAMES[*]} public " == *" $name "* || "$name" == *.old-[0-9]* || "$f" == "$doc" ]] && continue
+    other+=("$name")
+  done
+  (( ${#other[@]} )) && echo "left in ~/$adopted (not part of the old app): ${other[*]}" >&2
+  return 0
+}
+
+cleanup_request() {
+  [[ -f "$IN/cleanup.request" ]] || return 0
+  take_lock || return 0
+  local mode line path why total=0 kb
+  mode="$(head -n1 "$IN/cleanup.request" | tr -d '\r\n ')"
+  rm -f "$IN/cleanup.request"
+  {
+    if [[ ! -f "$ROOT/current/artisan" ]] || [[ "$(cat "$STATUS" 2>/dev/null)" != OK* ]]; then
+      echo "FAILED: the live release is not in a good state (STATUS: $(cat "$STATUS" 2>/dev/null)); nothing is removed"
+    else
+      local list; list="$(cleanup_list 2>"$IN/cleanup.notes" | sort -u)"
+      while IFS=$'\t' read -r path why; do
+        [[ -n "$path" ]] || continue
+        kb="$(du -sk "$path" 2>/dev/null | cut -f1)"; total=$(( total + ${kb:-0} ))
+        if [[ "$mode" == apply ]]; then
+          if rm -rf -- "$path"; then echo "removed  ~/${path#"$HOME"/}  ($(( ${kb:-0} / 1024 )) MB, $why)"
+          else echo "FAILED to remove ~/${path#"$HOME"/}"; fi
+        else
+          echo "can go   ~/${path#"$HOME"/}  ($(( ${kb:-0} / 1024 )) MB, $why)"
+        fi
+      done <<< "$list"
+      sed 's/^/note     /' "$IN/cleanup.notes"
+      rm -f "$IN/cleanup.notes"
+      if [[ -z "$list" ]]; then echo "OK nothing to remove"
+      elif [[ "$mode" == apply ]]; then echo "OK removed $(( total / 1024 )) MB"; log "cleanup: removed $(( total / 1024 )) MB"
+      else echo "OK $(( total / 1024 )) MB can be removed"; fi
+    fi
+  } > "$IN/cleanup.log.tmp" 2>&1
+  mv -f "$IN/cleanup.log.tmp" "$IN/cleanup.log"
+  drop_lock
 }
 
 # ------------------------------------------------------------------ jobs
@@ -406,6 +503,7 @@ backup_request
 restore_request
 maintenance_request
 artisan_request
+cleanup_request
 nightly_backup
 
 # the app's own scheduler and queue, from the live release
