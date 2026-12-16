@@ -22,12 +22,19 @@ Licensed, not sold: see [LICENSE](LICENSE).
 On your PC you need Git, PHP and Composer, Node (if the app builds assets), and Windows 10 or
 newer (it includes `curl.exe` and `tar`). PowerShell 7 on macOS or Linux works too.
 
-**1. Put the tool into a project** (once; again to update it):
+**1. Put the tool into a project** (once; again to update it).
+
+The repository is private, so each project tells Composer where it is, once:
 
 ```powershell
+composer config repositories.cpanel-deploy vcs https://github.com/OchiengBrandon/cpanel-deploy
 composer require --dev ochiengbrandon/cpanel-deploy
 vendor\bin\cpanel-deploy install
 ```
+
+Composer asks for a GitHub token the first time (a fine-grained token with read access to this
+repository). To update a project later: `composer update ochiengbrandon/cpanel-deploy`, then
+`vendor\bin\cpanel-deploy install` again, and commit the `deploy/` changes.
 
 or, without Composer, from a copy of this repository:
 
